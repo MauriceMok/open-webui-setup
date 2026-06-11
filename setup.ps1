@@ -11,6 +11,9 @@
 
 $ErrorActionPreference = "Stop"
 
+# Refresh PATH so docker is found even in a fresh terminal after install
+$env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
+
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  Open WebUI + Ollama Setup"
 Write-Host "========================================" -ForegroundColor Cyan
@@ -18,10 +21,21 @@ Write-Host ""
 
 # 1. Check Docker
 Write-Host "[1/5] Checking Docker ..." -ForegroundColor Yellow
-$dockerVersion = docker --version 2>&1
+$dockerExe = Get-Command docker -ErrorAction SilentlyContinue
+if (-not $dockerExe) {
+    Write-Host "ERROR: Docker is not installed." -ForegroundColor Red
+    Write-Host "Install: winget install --id Docker.DockerDesktop"
+    exit 1
+}
+$dockerVersion = & docker --version 2>&1
+Write-Host "       $dockerVersion" -ForegroundColor Green
+
+# Check if Docker daemon is running
+$daemonCheck = & docker info 2>&1
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "ERROR: Docker is not installed or not in PATH." -ForegroundColor Red
-    Write-Host "Install Docker Desktop from: https://docs.docker.com/desktop/install/windows-install/"
+    Write-Host "ERROR: Docker daemon is not running." -ForegroundColor Red
+    Write-Host "       Please start Docker Desktop and wait for it to finish initializing,"
+    Write-Host "       then run this script again."
     exit 1
 }
 Write-Host "       $dockerVersion" -ForegroundColor Green
