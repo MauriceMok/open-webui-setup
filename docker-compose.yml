@@ -1,0 +1,59 @@
+version: "3.8"
+
+services:
+  # --- Ollama (local LLM runtime) ---
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    profiles:
+      - gpu
+    # If you DON'T have an NVIDIA GPU, comment out or remove the `deploy` block above.
+    # The CPU-only variant is defined below.
+
+  ollama-cpu:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    profiles:
+      - cpu
+
+  # --- Open WebUI ---
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      - "3000:8080"
+    environment:
+      # Point Open WebUI at the Ollama container by its service name.
+      - OLLAMA_BASE_URL=http://ollama:11434
+      # Uncomment and set to use cloud providers:
+      # - OPENAI_API_KEY=sk-...
+      # - ANTHROPIC_API_KEY=sk-ant-...
+      # - GOOGLE_API_KEY=...
+    volumes:
+      - open_webui_data:/app/backend/data
+    depends_on:
+      - ollama
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  ollama_data:
+  open_webui_data:
